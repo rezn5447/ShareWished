@@ -261,3 +261,69 @@ test.describe('saved lists: sign-in round trip', () => {
     await expect(gifterPage.getByRole('status')).toHaveCount(0)
   })
 })
+
+test.describe('saved lists: Lists tab', () => {
+  const savedLink = (page: import('@playwright/test').Page, title: string) =>
+    page.getByRole('link', { name: new RegExp(`^${OWNER.firstName}'s ${title}`) })
+
+  test('a saved list shows under Shopping for and opens its share page', async ({
+    lists,
+    gifterPage,
+    gifterDb,
+  }) => {
+    const list = await lists.create('Shop', [{ title: 'Kite' }, { title: 'Yo-yo' }])
+    await gifterDb.rpc('save_list', { p_share_id: list.shareId })
+    await gifterPage.goto('/lists')
+    await expect(gifterPage.getByRole('heading', { name: 'Shopping for' })).toBeVisible()
+    const link = savedLink(gifterPage, list.title)
+    await expect(link).toContainText('2 items')
+    await link.click()
+    await expect(gifterPage).toHaveURL(new RegExp(`/w/${list.shareId}$`))
+  })
+
+  test('unsaving on the share page removes it from the Lists tab', async ({ lists, gifterPage, gifterDb }) => {
+    const list = await lists.create('Unsave', [{ title: 'Kite' }])
+    await gifterDb.rpc('save_list', { p_share_id: list.shareId })
+    await gifterPage.goto(`/w/${list.shareId}`)
+    const save = gifterPage.getByRole('button', { name: 'Save list' })
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+    await save.click()
+    await expect(gifterPage.getByRole('status')).toHaveText('Removed from your lists')
+    await gifterPage.goto('/lists')
+    await expect(gifterPage.getByRole('heading', { name: /Hi, / })).toBeVisible()
+    await expect(savedLink(gifterPage, list.title)).toHaveCount(0)
+  })
+
+  test('a deleted list disappears from Shopping for', async ({ lists, gifterPage, gifterDb, ownerDb }) => {
+    const list = await lists.create('Gone', [{ title: 'Kite' }])
+    await gifterDb.rpc('save_list', { p_share_id: list.shareId })
+    await gifterPage.goto('/lists')
+    await expect(savedLink(gifterPage, list.title)).toBeVisible()
+    await ownerDb.from('wishlists').delete().eq('id', list.id)
+    await gifterPage.reload()
+    await expect(gifterPage.getByRole('heading', { name: 'Shopping for' }).or(gifterPage.getByRole('heading', { name: /Hi, / })).first()).toBeVisible()
+    await expect(savedLink(gifterPage, list.title)).toHaveCount(0)
+  })
+
+  test('a gifter with no lists of their own gets a small Start your own list card', async ({
+    lists,
+    gifterPage,
+    gifterDb,
+  }) => {
+    const list = await lists.create('Starter', [])
+    await gifterDb.rpc('save_list', { p_share_id: list.shareId })
+    await gifterPage.goto('/lists')
+    await expect(savedLink(gifterPage, list.title)).toBeVisible()
+    const start = gifterPage.getByRole('link', { name: /Start your own list/ })
+    await expect(start).toBeVisible()
+    await expect(start).toHaveAttribute('href', '/create')
+    await expect(gifterPage.getByText('No lists yet')).toHaveCount(0)
+  })
+
+  test("the owner's Lists tab is unchanged when they have saved nothing", async ({ lists, ownerPage }) => {
+    const list = await lists.create('Owner tab', [{ title: 'Kite' }])
+    await ownerPage.goto('/lists')
+    await expect(ownerPage.getByRole('link', { name: new RegExp(list.title) })).toBeVisible()
+    await expect(ownerPage.getByRole('heading', { name: 'Shopping for' })).toHaveCount(0)
+  })
+})

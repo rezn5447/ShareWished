@@ -7,13 +7,17 @@ import { useUser } from '@clerk/nextjs'
 import { MobileScreen } from '@/components/MobileScreen'
 import { BottomNav } from '@/components/BottomNav'
 import { ListCard } from '@/components/ListCard'
+import { SavedListCard } from '@/components/SavedListCard'
 import { useWishlistApi } from '@/lib/wishlist-api'
-import { Wishlist } from '@/types/wishlist'
+import { SavedList, Wishlist } from '@/types/wishlist'
+
+const sectionHeading = 'pt-2 text-xs font-semibold uppercase tracking-widest text-muted'
 
 export default function Lists() {
   const { user } = useUser()
   const api = useWishlistApi()
   const [myLists, setMyLists] = useState<Wishlist[]>([])
+  const [savedLists, setSavedLists] = useState<SavedList[]>([])
   // Id of the user whose lists have finished loading; loading until it matches.
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const loading = !user || loadedFor !== user.id
@@ -22,10 +26,18 @@ export default function Lists() {
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    api
-      .fetchMyLists(user.id)
-      .then((lists) => {
-        if (!cancelled) setMyLists(lists)
+    Promise.all([
+      api.fetchMyLists(user.id),
+      // Saved lists are extra: if they fail to load, still show the user's own lists.
+      api.fetchSavedLists().catch((error) => {
+        console.error('saved lists failed to load', error)
+        return [] as SavedList[]
+      }),
+    ])
+      .then(([mine, saved]) => {
+        if (cancelled) return
+        setMyLists(mine)
+        setSavedLists(saved)
       })
       .finally(() => {
         if (!cancelled) setLoadedFor(user.id)
@@ -35,16 +47,20 @@ export default function Lists() {
     }
   }, [user, api])
 
+  const hasOwn = myLists.length > 0
+  const hasSaved = savedLists.length > 0
+  const intro = hasOwn
+    ? 'Your lists are looking good. Share one to get gifts moving.'
+    : hasSaved
+      ? "The lists you're shopping from are below. Start your own whenever you like."
+      : 'Start a list and share it with the people who ask what you want.'
+
   return (
     <MobileScreen>
       <header className="px-5 pb-4 pt-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-accent">Gimme</p>
         <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Hi, {firstName}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {myLists.length === 0
-            ? 'Start a list and share it with the people who ask what you want.'
-            : 'Your lists are looking good. Share one to get gifts moving.'}
-        </p>
+        {!loading && <p className="mt-1 text-sm text-muted">{intro}</p>}
       </header>
       <main className="space-y-3 px-5">
         {loading ? (
@@ -52,7 +68,7 @@ export default function Lists() {
             <div className="h-20 rounded-xl2 bg-paper/60" />
             <div className="h-20 rounded-xl2 bg-paper/60" />
           </div>
-        ) : myLists.length === 0 ? (
+        ) : !hasOwn && !hasSaved ? (
           <div className="rounded-xl2 border border-dashed border-line bg-paper/60 px-6 py-12 text-center">
             <SparklesIcon className="mx-auto h-6 w-6 text-accent" aria-hidden="true" />
             <h2 className="mt-3 font-display text-lg font-semibold text-ink">No lists yet</h2>
@@ -68,25 +84,58 @@ export default function Lists() {
             </Link>
           </div>
         ) : (
-          myLists.map((list, index) => (
-            <motion.div
-              key={list.id}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.06, duration: 0.35 }}
-            >
-              <ListCard list={list} />
-            </motion.div>
-          ))
-        )}
-        {!loading && myLists.length > 0 && (
-          <Link
-            href="/create"
-            className="flex items-center justify-center gap-2 rounded-xl2 border border-dashed border-line py-4 text-sm font-semibold text-muted transition active:scale-[0.99]"
-          >
-            <PlusIcon className="h-4 w-4" aria-hidden="true" />
-            New list
-          </Link>
+          <>
+            {hasOwn && (
+              <section aria-label="Your lists" className="space-y-3">
+                {hasSaved && <h2 className={sectionHeading}>Your lists</h2>}
+                {myLists.map((list, index) => (
+                  <motion.div
+                    key={list.id}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.06, duration: 0.35 }}
+                  >
+                    <ListCard list={list} />
+                  </motion.div>
+                ))}
+                <Link
+                  href="/create"
+                  className="flex items-center justify-center gap-2 rounded-xl2 border border-dashed border-line py-4 text-sm font-semibold text-muted transition active:scale-[0.99]"
+                >
+                  <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                  New list
+                </Link>
+              </section>
+            )}
+            {hasSaved && (
+              <section aria-label="Shopping for" className="space-y-3">
+                <h2 className={sectionHeading}>Shopping for</h2>
+                {savedLists.map((list, index) => (
+                  <motion.div
+                    key={list.shareId}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.06, duration: 0.35 }}
+                  >
+                    <SavedListCard list={list} />
+                  </motion.div>
+                ))}
+              </section>
+            )}
+            {!hasOwn && (
+              <Link
+                href="/create"
+                className="flex items-center gap-3 rounded-xl2 border border-dashed border-line bg-paper/60 p-4 transition active:scale-[0.99]"
+              >
+                <SparklesIcon className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-ink">Start your own list</span>
+                  <span className="block text-xs text-muted">So people know what to get you, too.</span>
+                </span>
+                <PlusIcon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              </Link>
+            )}
+          </>
         )}
         <div className="mt-6 rounded-xl2 bg-ink p-5 text-cream">
           <h2 className="font-display text-base font-semibold">Your lists stay a surprise</h2>
