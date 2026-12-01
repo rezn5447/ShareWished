@@ -115,6 +115,32 @@ export type Database = {
           },
         ]
       }
+      saved_lists: {
+        Row: {
+          saved_at: string
+          user_id: string
+          wishlist_id: string
+        }
+        Insert: {
+          saved_at?: string
+          user_id?: string
+          wishlist_id: string
+        }
+        Update: {
+          saved_at?: string
+          user_id?: string
+          wishlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'saved_lists_wishlist_id_fkey'
+            columns: ['wishlist_id']
+            isOneToOne: false
+            referencedRelation: 'wishlists'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       wishlist_items: {
         Row: {
           added_at: string
@@ -213,12 +239,28 @@ export type Database = {
         Args: { p_item_id: string; p_gifter_name: string }
         Returns: string
       }
+      get_saved_lists: {
+        Args: never
+        Returns: Json
+      }
       get_shared_list: {
         Args: { p_share_id: string }
         Returns: Json
       }
+      is_list_saved: {
+        Args: { p_share_id: string }
+        Returns: boolean
+      }
+      save_list: {
+        Args: { p_share_id: string }
+        Returns: boolean
+      }
       unclaim_item: {
         Args: { p_item_id: string; p_claim_token: string }
+        Returns: boolean
+      }
+      unsave_list: {
+        Args: { p_share_id: string }
         Returns: boolean
       }
     }

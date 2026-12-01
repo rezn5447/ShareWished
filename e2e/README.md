@@ -23,7 +23,10 @@ E2E_BASE_URL=https://… npm run test:e2e   # run against an already running dep
 - **Test user.** `global-setup.ts` creates `e2e-owner+clerk_test@example.com`
   (Erin Endtoend) in Clerk the first time. It is kept apart from the seed
   friends, so tests never change their lists.
-- **Signing in.** `auth.setup.ts` signs in once with a Clerk sign-in token
+- **Gifter user.** `e2e-gifter+clerk_test@example.com` (Gale Giver) is a
+  second signed-in user who saves the owner's lists. It never owns lists.
+  Tests share it, so saved-list checks look for their own list, never at counts.
+- **Signing in.** `auth.setup.ts` signs in once per user with a Clerk sign-in token
   and saves the browser state to `e2e/.auth/` (gitignored). `sign-in.spec.ts`
   separately goes through the real form with code `424242`.
 - **Test data.** Tests make their own lists through the UI or `lists.create()`
@@ -44,6 +47,7 @@ E2E_BASE_URL=https://… npm run test:e2e   # run against an already running dep
 | `editing.spec.ts` | Edit items and list details, clear optional fields, failed saves, delete a list, editing a claimed item |
 | `profile.spec.ts` | Profile rows link somewhere, `/privacy` is public |
 | `surprise-mode.spec.ts` | Claim, undo, race for the same gift, "everything's covered", owner never sees claims (UI, page HTML and database) |
+| `saved-lists.spec.ts` | Save and unsave (database and UI), sign-in round trip from Save, "Shopping for" on the Lists tab, no claim data in saved lists |
 | `link-preview.spec.ts` | The preview API won't read localhost, private or metadata addresses |
 
 If you change `get_shared_list`, `claim_item`, `unclaim_item`, grants or

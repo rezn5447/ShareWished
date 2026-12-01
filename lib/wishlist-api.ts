@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from 'react'
 import { useAuth } from '@clerk/nextjs'
 import { useSupabaseClient } from './supabase/client'
-import { CoverKey, Priority, Wishlist, WishlistItem } from '@/types/wishlist'
+import { CoverKey, Priority, SavedList, Wishlist, WishlistItem } from '@/types/wishlist'
 import { ITEM_IMAGE_BUCKET, uploadedImagePath } from '@/utils/itemImage'
 
 interface ItemRow {
@@ -51,6 +51,44 @@ const CLAIM_ERRORS: Record<string, string> = {
 function claimError(error: { message: string }): Error {
   const key = Object.keys(CLAIM_ERRORS).find((code) => error.message.includes(code))
   return new Error(key ? CLAIM_ERRORS[key] : "Couldn't save that. Try again in a moment.")
+}
+
+const SAVE_ERRORS: Record<string, string> = {
+  list_not_found: 'This list was deleted.',
+  own_list: 'This is your own list.',
+  not_signed_in: 'Sign in to save lists.',
+}
+
+function saveError(error: { message?: string }): Error {
+  // A failed request (500, network) can come back without a message.
+  const message = error.message ?? ''
+  const key = Object.keys(SAVE_ERRORS).find((code) => message.includes(code))
+  return new Error(key ? SAVE_ERRORS[key] : "Couldn't save this list. Try again.")
+}
+
+/** A row from `get_saved_lists`. Card fields only, never claim data. */
+interface SavedListRow {
+  share_id: string
+  title: string
+  owner_name: string
+  occasion: string
+  event_date: string | null
+  cover: string
+  item_count: number
+  saved_at: string
+}
+
+function mapSavedList(row: SavedListRow): SavedList {
+  return {
+    shareId: row.share_id,
+    title: row.title,
+    ownerName: row.owner_name,
+    occasion: row.occasion,
+    eventDate: row.event_date ?? undefined,
+    cover: row.cover as CoverKey,
+    itemCount: row.item_count,
+    savedAt: row.saved_at,
+  }
 }
 
 function mapItem(row: ItemRow, purchase?: PurchaseRow | null): WishlistItem {
@@ -408,6 +446,39 @@ export function useWishlistApi() {
     [supabase],
   )
 
+  // Saved lists go through security-definer functions: the table has no grants,
+  // and the functions return card fields only (see supabase/migrations).
+  const saveList = useCallback(
+    async (shareId: string) => {
+      const { error } = await supabase.rpc('save_list', { p_share_id: shareId })
+      if (error) throw saveError(error)
+    },
+    [supabase],
+  )
+
+  const unsaveList = useCallback(
+    async (shareId: string) => {
+      const { error } = await supabase.rpc('unsave_list', { p_share_id: shareId })
+      if (error) throw saveError(error)
+    },
+    [supabase],
+  )
+
+  const fetchSavedLists = useCallback(async (): Promise<SavedList[]> => {
+    const { data, error } = await supabase.rpc('get_saved_lists')
+    if (error) throw error
+    return ((data ?? []) as unknown as SavedListRow[]).map(mapSavedList)
+  }, [supabase])
+
+  const isListSaved = useCallback(
+    async (shareId: string): Promise<boolean> => {
+      const { data, error } = await supabase.rpc('is_list_saved', { p_share_id: shareId })
+      if (error) throw error
+      return Boolean(data)
+    },
+    [supabase],
+  )
+
   return useMemo(
     () => ({
       fetchMyLists,
@@ -421,6 +492,10 @@ export function useWishlistApi() {
       removeItem,
       markPurchased,
       undoPurchase,
+      saveList,
+      unsaveList,
+      fetchSavedLists,
+      isListSaved,
     }),
     [
       fetchMyLists,
@@ -434,6 +509,10 @@ export function useWishlistApi() {
       removeItem,
       markPurchased,
       undoPurchase,
+      saveList,
+      unsaveList,
+      fetchSavedLists,
+      isListSaved,
     ],
   )
 }

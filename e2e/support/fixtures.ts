@@ -1,7 +1,7 @@
 import { setupClerkTestingToken } from '@clerk/testing/playwright'
 import { test as base, devices, expect, type Page } from '@playwright/test'
 import { deleteLists, insertList, userDb, type Db, type SeedItem, type SeededList } from './db'
-import { OWNER_STATE, ownerId } from './users'
+import { GIFTER_STATE, gifterId, OWNER_STATE, ownerId } from './users'
 
 // Same phone as the mobile-chrome project, for contexts the fixtures open themselves.
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7']
@@ -10,6 +10,8 @@ const phone = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch }
 interface Fixtures {
   /** A page signed in as the e2e owner. */
   ownerPage: Page
+  /** A page signed in as the e2e gifter, who saves the owner's lists. */
+  gifterPage: Page
   /** Opens a fresh, signed-out browser: a friend who got the share link. */
   newVisitor: () => Promise<Page>
   /** Lists created during the test; all deleted afterwards. */
@@ -20,12 +22,22 @@ interface Fixtures {
 }
 interface WorkerFixtures {
   ownerDb: Db
+  gifterDb: Db
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   ownerDb: [
     async ({}, use) => {
       const { db, close } = await userDb(ownerId())
+      await use(db)
+      await close()
+    },
+    { scope: 'worker' },
+  ],
+
+  gifterDb: [
+    async ({}, use) => {
+      const { db, close } = await userDb(gifterId())
       await use(db)
       await close()
     },
@@ -49,6 +61,13 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
 
   ownerPage: async ({ browser, baseURL }, use) => {
     const context = await browser.newContext({ ...phone, baseURL, storageState: OWNER_STATE })
+    await setupClerkTestingToken({ context })
+    await use(await context.newPage())
+    await context.close()
+  },
+
+  gifterPage: async ({ browser, baseURL }, use) => {
+    const context = await browser.newContext({ ...phone, baseURL, storageState: GIFTER_STATE })
     await setupClerkTestingToken({ context })
     await use(await context.newPage())
     await context.close()

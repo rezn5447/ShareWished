@@ -16,6 +16,17 @@ export const OWNER = {
 /** Saved browser state for the signed-in owner, written by auth.setup.ts. */
 export const OWNER_STATE = 'e2e/.auth/owner.json'
 
+/** A second signed-in user who saves the owner's lists. Never owns lists. */
+export const GIFTER = {
+  email: 'e2e-gifter+clerk_test@example.com',
+  username: 'e2e_gifter',
+  firstName: 'Gale',
+  lastName: 'Giver',
+  fullName: 'Gale Giver',
+}
+
+export const GIFTER_STATE = 'e2e/.auth/gifter.json'
+
 export function clerkBackend() {
   return createClerkClient({ secretKey: env.clerkSecretKey })
 }
@@ -38,5 +49,11 @@ export async function ensureUser(user: typeof OWNER): Promise<string> {
 export function ownerId(): string {
   const id = process.env.E2E_OWNER_ID
   if (!id) throw new Error('E2E_OWNER_ID is missing; it is set by e2e/global-setup.ts.')
+  return id
+}
+
+export function gifterId(): string {
+  const id = process.env.E2E_GIFTER_ID
+  if (!id) throw new Error('E2E_GIFTER_ID is missing; it is set by e2e/global-setup.ts.')
   return id
 }

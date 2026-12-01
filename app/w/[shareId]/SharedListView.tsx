@@ -1,9 +1,10 @@
 'use client'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useAuth } from '@clerk/nextjs'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertCircleIcon, CheckIcon, EyeOffIcon, GiftIcon } from 'lucide-react'
+import { AlertCircleIcon, BookmarkIcon, CheckIcon, EyeOffIcon, GiftIcon } from 'lucide-react'
 import { MobileScreen } from '@/components/MobileScreen'
 import { ItemCard } from '@/components/ItemCard'
 import { ClaimSheet } from '@/components/ClaimSheet'
@@ -21,6 +22,15 @@ export function SharedListView() {
   const [claimingId, setClaimingId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; ok: boolean } | null>(null)
   const [list, setList] = useState<Wishlist | null | undefined>(undefined)
+  const router = useRouter()
+  const { isLoaded: authLoaded, userId } = useAuth()
+  // null until we know; only fetched for signed-in visitors who don't own the list.
+  const [saved, setSaved] = useState<boolean | null>(null)
+  const [savePending, setSavePending] = useState(false)
+  // `?save=1` means "finish the save I started before signing in".
+  const searchParams = useSearchParams()
+  const resumingSave = searchParams.get('save') === '1'
+  const resumeHandled = useRef(false)
 
   const refresh = useCallback(() => {
     api.fetchSharedList(shareId).then(setList)
@@ -29,6 +39,51 @@ export function SharedListView() {
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  const showToast = useCallback((message: string, ok: boolean) => {
+    setToast({ message, ok })
+    window.setTimeout(() => setToast(null), 3200)
+  }, [])
+
+  const ownsList = Boolean(list && userId && list.ownerId === userId)
+  useEffect(() => {
+    // While resuming a save, the save itself decides the state.
+    if (!list || !userId || ownsList || resumingSave) return
+    let cancelled = false
+    api
+      .isListSaved(list.shareId)
+      .then((value) => {
+        if (!cancelled) setSaved(value)
+      })
+      .catch(() => {
+        if (!cancelled) setSaved(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [api, list, userId, ownsList, resumingSave])
+
+  useEffect(() => {
+    if (!resumingSave || !authLoaded || list === undefined || resumeHandled.current) return
+    // Once only: Strict Mode and re-renders must not save twice.
+    resumeHandled.current = true
+    const clearParam = () => router.replace(`/w/${shareId}`)
+    if (!list || !userId || ownsList) {
+      clearParam()
+      return
+    }
+    api
+      .saveList(list.shareId)
+      .then(() => {
+        setSaved(true)
+        showToast('Saved to your lists', true)
+      })
+      .catch((error: Error) => {
+        setSaved(false)
+        showToast(error.message, false)
+      })
+      .finally(clearParam)
+  }, [resumingSave, authLoaded, list, userId, ownsList, api, router, shareId, showToast])
 
   const items = useMemo(() => {
     if (!list) return []
@@ -68,10 +123,6 @@ export function SharedListView() {
   const days = daysUntil(list.eventDate)
   const claimedCount = list.items.filter((item) => item.purchase).length
   const firstName = list.ownerName.split(' ')[0]
-  const showToast = (message: string, ok: boolean) => {
-    setToast({ message, ok })
-    window.setTimeout(() => setToast(null), 3200)
-  }
   const confirmClaim = async (name: string) => {
     if (!claiming) return
     setGifterName(name)
@@ -85,6 +136,31 @@ export function SharedListView() {
     setClaimingId(null)
     refresh()
   }
+  const toggleSave = async () => {
+    if (!userId) {
+      // Come back to this list and finish the save once signed in (or signed up).
+      const returnTo = `/w/${shareId}?save=1`
+      router.push(`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`)
+      return
+    }
+    setSavePending(true)
+    try {
+      if (saved) {
+        await api.unsaveList(list.shareId)
+        setSaved(false)
+        showToast('Removed from your lists', true)
+      } else {
+        await api.saveList(list.shareId)
+        setSaved(true)
+        showToast('Saved to your lists', true)
+      }
+    } catch (error) {
+      showToast((error as Error).message, false)
+    }
+    setSavePending(false)
+  }
+  // Signed-out visitors see Save too; it takes them through sign-in.
+  const showSave = authLoaded && !ownsList && (!userId || saved !== null)
   const undoClaim = async (itemId: string) => {
     const token = claimTokens[itemId]
     if (!token) return
@@ -100,9 +176,30 @@ export function SharedListView() {
     <MobileScreen padBottom={false}>
       <div className="pb-16">
         <header className={`${cover.bg} px-5 pb-6 pt-10`}>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-ink/50">
-            Gimme
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-ink/50">
+              Gimme
+            </p>
+            {showSave && (
+              <button
+                type="button"
+                onClick={toggleSave}
+                disabled={savePending}
+                aria-label="Save list"
+                aria-pressed={Boolean(saved)}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-[0.97] disabled:opacity-60 ${
+                  saved ? 'bg-ink text-cream' : 'bg-paper/80 text-ink'
+                }`}
+              >
+                <BookmarkIcon
+                  className="h-3.5 w-3.5"
+                  fill={saved ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+                {saved ? 'Saved' : 'Save'}
+              </button>
+            )}
+          </div>
           <span className="mt-4 block text-3xl" aria-hidden="true">
             {cover.emoji}
           </span>
