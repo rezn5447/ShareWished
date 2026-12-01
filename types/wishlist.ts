@@ -36,6 +36,20 @@ export interface Wishlist {
   createdAt: string
   items: WishlistItem[]
 }
+/**
+ * Someone else's list the user saved, as shown on the Lists tab. Card fields
+ * only: no items and never any claim data.
+ */
+export interface SavedList {
+  shareId: string
+  title: string
+  ownerName: string
+  occasion: string
+  eventDate?: string
+  cover: CoverKey
+  itemCount: number
+  savedAt: string
+}
 export type CoverKey = 'birthday' | 'wedding' | 'home' | 'baby' | 'holiday' | 'just-because'
 export interface User {
   id: string

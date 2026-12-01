@@ -133,3 +133,46 @@ test.describe('saved lists: database', () => {
     expect((await savedLists(gifterDb)).some((row) => row.share_id === list.shareId)).toBe(false)
   })
 })
+
+test.describe('saved lists: share page', () => {
+  test('a signed-in gifter saves and unsaves a list from its share page', async ({
+    lists,
+    gifterPage,
+    gifterDb,
+  }) => {
+    const list = await lists.create('Toggle', [{ title: 'Kite' }])
+    await gifterPage.goto(`/w/${list.shareId}`)
+    const save = gifterPage.getByRole('button', { name: 'Save list' })
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+
+    await save.click()
+    await expect(gifterPage.getByRole('status')).toHaveText('Saved to your lists')
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+
+    await gifterPage.reload()
+    await expect(save).toHaveAttribute('aria-pressed', 'true')
+
+    await save.click()
+    await expect(gifterPage.getByRole('status')).toHaveText('Removed from your lists')
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+    expect((await gifterDb.rpc('is_list_saved', { p_share_id: list.shareId })).data).toBe(false)
+  })
+
+  test('the owner sees no Save button on their own list', async ({ lists, ownerPage }) => {
+    const list = await lists.create('Own', [{ title: 'Kite' }])
+    await ownerPage.goto(`/w/${list.shareId}`)
+    await expect(ownerPage.getByRole('heading', { name: new RegExp(list.title) })).toBeVisible()
+    await expect(ownerPage.getByRole('button', { name: 'Save list' })).toHaveCount(0)
+  })
+
+  test('a failed save shows an error and leaves the list unsaved', async ({ lists, gifterPage }) => {
+    const list = await lists.create('Fails', [{ title: 'Kite' }])
+    await gifterPage.route('**/rest/v1/rpc/save_list', (route) => route.fulfill({ status: 500, body: '{}' }))
+    await gifterPage.goto(`/w/${list.shareId}`)
+    const save = gifterPage.getByRole('button', { name: 'Save list' })
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+    await save.click()
+    await expect(gifterPage.getByRole('status')).toHaveText("Couldn't save this list. Try again.")
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+  })
+})
