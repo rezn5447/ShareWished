@@ -1,5 +1,5 @@
 'use client'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSession } from '@clerk/nextjs'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
@@ -24,11 +24,34 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
  * `auth.jwt()` won't resolve and every request is treated as anonymous.
  */
 export function useSupabaseClient(): SupabaseClient<Database> {
-  const { session } = useSession()
+  const { isLoaded, session } = useSession()
 
+  // Requests made before Clerk has loaded must wait for it. Sending them
+  // without a token would run them as `anon`, and `get_shared_list` returns
+  // claims to anon: a signed-in owner would receive who bought their gifts.
+  const [clerkReady] = useState(() => deferred<ClerkSession>())
+  useEffect(() => {
+    if (isLoaded) clerkReady.resolve(session ?? null)
+  }, [isLoaded, session, clerkReady])
+
+  // A new client per session, so screens refetch when someone signs in or out.
   return useMemo(() => {
     return createClient<Database>(supabaseUrl, supabaseKey, {
-      accessToken: async () => (session ? await session.getToken() : null),
+      accessToken: async () => {
+        const current = isLoaded ? session : await clerkReady.promise
+        return current ? await current.getToken() : null
+      },
     })
-  }, [session])
+  }, [isLoaded, session, clerkReady])
+}
+
+type ClerkSession = ReturnType<typeof useSession>['session'] | null
+
+/** A promise plus the function that settles it. Only the first value counts. */
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
 }

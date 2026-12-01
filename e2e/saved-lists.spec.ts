@@ -209,7 +209,9 @@ test.describe('saved lists: sign-in round trip', () => {
       await visitor.getByRole('link', { name: 'Sign up' }).click()
       await expect(visitor).toHaveURL(/\/sign-up/)
 
-      // Fill whatever the Clerk instance asks for.
+      // Fill whatever the Clerk instance asks for. isVisible doesn't wait, so
+      // the form must be drawn first or every field is skipped.
+      await expect(visitor.getByLabel('Email address', { exact: false }).first()).toBeVisible()
       for (const [label, value] of [
         ['First name', 'New'],
         ['Last name', 'Gifter'],

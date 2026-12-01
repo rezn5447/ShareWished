@@ -58,6 +58,31 @@ test.describe('surprise mode', () => {
     expect(html).not.toContain('Gus Gifter')
   })
 
+  test("a signed-in owner's browser never receives claim data, even while sign-in loads", async ({
+    lists,
+    ownerPage,
+  }) => {
+    const list = await lists.create('Hard load', [{ title: 'Claimed Lamp' }, { title: 'Open Mug' }])
+    await anonDb().rpc('claim_item', { p_item_id: list.items[0].id, p_gifter_name: 'Flash Friend' })
+
+    // Every get_shared_list response, whether or not it ends up on screen:
+    // anything in the browser is readable in dev tools.
+    const bodies: string[] = []
+    ownerPage.on('response', async (response) => {
+      if (response.url().includes('/rpc/get_shared_list')) bodies.push(await response.text())
+    })
+
+    await ownerPage.goto(`/w/${list.shareId}`)
+    await expect(itemCard(ownerPage, 'Claimed Lamp').getByRole('button', { name: 'I bought this' })).toBeVisible()
+    await ownerPage.waitForLoadState('networkidle')
+
+    expect(bodies.length).toBeGreaterThan(0)
+    for (const body of bodies) {
+      expect(body).not.toContain('Flash Friend')
+      expect(JSON.parse(body)).toMatchObject({ is_owner: true })
+    }
+  })
+
   test('the owner cannot claim their own gifts', async ({ lists, ownerPage }) => {
     const list = await lists.create('Own claim', [{ title: 'Board Game' }])
     await ownerPage.goto(`/w/${list.shareId}`)

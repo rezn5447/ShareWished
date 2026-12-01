@@ -6,10 +6,6 @@ Features we plan to add. Each gets a spec in `docs/superpowers/specs/` before it
 
 An owner who opens their own share link while signed out (for example from iMessage, which opens a browser without their session) sees every claim and who made it. The privacy page already admits this. Fix: detect the owner without a session, or at least stop claim data reaching them. Carried over from the follows and feed spec, which was dropped in favour of saved lists.
 
-## Owner can glimpse claims while sign-in is loading (surprise mode)
-
-Found in the saved-lists review, pre-existing. On a hard load of `/w/<id>`, the first `get_shared_list` call can run before the Clerk session reaches the Supabase client, so it runs as `anon`, `is_owner` is false, and claim data comes back. A signed-in owner can briefly see "Covered by ..." until the signed-in refetch replaces it, or keep seeing it if the anon response arrives last. Fix idea: don't fetch until Clerk has loaded and the session is ready. Needs a failing e2e reproduction first (`surprise-mode.spec` can't catch a flash because its assertions retry).
-
 ## Avatars
 
 A reusable `Avatar` component used wherever a person appears (profile, list headers, share pages, saved lists).
