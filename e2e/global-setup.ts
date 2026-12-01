@@ -1,12 +1,12 @@
 import { clerkSetup } from '@clerk/testing/playwright'
 import { userDb, type Db } from './support/db'
-import { ensureUser, OWNER } from './support/users'
+import { ensureUser, GIFTER, OWNER } from './support/users'
 import './support/env'
 
 /**
  * Runs once in the main process; env vars set here reach every worker.
  *  - Fetches a Clerk testing token so sign-in isn't blocked as bot traffic.
- *  - Makes sure the dedicated e2e user exists.
+ *  - Makes sure the dedicated e2e users (owner and gifter) exist.
  *  - Deletes lists a crashed earlier run left behind. Only old ones: another
  *    run may be going at the same time, and its fresh lists are in use.
  */
@@ -14,6 +14,7 @@ export default async function globalSetup() {
   await clerkSetup({ dotenv: false })
   const id = await ensureUser(OWNER)
   process.env.E2E_OWNER_ID = id
+  process.env.E2E_GIFTER_ID = await ensureUser(GIFTER)
 
   const runStart = new Date().toISOString()
   const { db, close } = await userDb(id)
