@@ -1,6 +1,9 @@
+import { randomBytes } from 'node:crypto'
+import { setupClerkTestingToken } from '@clerk/testing/playwright'
 import { test, expect } from './support/fixtures'
 import { anonDb, type Db } from './support/db'
-import { OWNER } from './support/users'
+import { clerkBackend, GIFTER, OWNER } from './support/users'
+import { signInWithCode, submitSignUpWithCode } from './support/clerk-form'
 
 /**
  * Saved lists: a signed-in gifter keeps someone's list so they don't need the
@@ -174,5 +177,87 @@ test.describe('saved lists: share page', () => {
     await save.click()
     await expect(gifterPage.getByRole('status')).toHaveText("Couldn't save this list. Try again.")
     await expect(save).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+test.describe('saved lists: sign-in round trip', () => {
+  test('signing in from Save lands back with the list saved', async ({ lists, newVisitor, gifterDb }) => {
+    const list = await lists.create('Round trip', [{ title: 'Kite' }])
+    const visitor = await newVisitor()
+    await setupClerkTestingToken({ page: visitor })
+    await visitor.goto(`/w/${list.shareId}`)
+    await visitor.getByRole('button', { name: 'Save list' }).click()
+    await signInWithCode(visitor, GIFTER.email)
+
+    await expect(visitor).toHaveURL(new RegExp(`/w/${list.shareId}$`))
+    await expect(visitor.getByRole('status')).toHaveText('Saved to your lists')
+    await expect(visitor.getByRole('button', { name: 'Save list' })).toHaveAttribute('aria-pressed', 'true')
+    expect((await gifterDb.rpc('is_list_saved', { p_share_id: list.shareId })).data).toBe(true)
+    await gifterDb.rpc('unsave_list', { p_share_id: list.shareId })
+  })
+
+  test('sign up from Save lands back with the list saved', async ({ lists, newVisitor }) => {
+    const list = await lists.create('Sign up', [{ title: 'Kite' }])
+    const tag = randomBytes(5).toString('hex')
+    const email = `e2e-new-${tag}+clerk_test@example.com`
+    const visitor = await newVisitor()
+    await setupClerkTestingToken({ page: visitor })
+    try {
+      await visitor.goto(`/w/${list.shareId}`)
+      await visitor.getByRole('button', { name: 'Save list' }).click()
+      await expect(visitor).toHaveURL(/\/sign-in/)
+      await visitor.getByRole('link', { name: 'Sign up' }).click()
+      await expect(visitor).toHaveURL(/\/sign-up/)
+
+      // Fill whatever the Clerk instance asks for.
+      for (const [label, value] of [
+        ['First name', 'New'],
+        ['Last name', 'Gifter'],
+        ['Username', `e2e_new_${tag}`],
+        ['Email address', email],
+        ['Password', `Gm!${randomBytes(12).toString('hex')}`],
+      ] as const) {
+        const field = visitor.getByLabel(label, { exact: false }).first()
+        if (await field.isVisible()) await field.fill(value)
+      }
+      await submitSignUpWithCode(visitor)
+
+      await expect(visitor).toHaveURL(new RegExp(`/w/${list.shareId}$`))
+      await expect(visitor.getByRole('button', { name: 'Save list' })).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      // The saved row goes with the list; the throwaway account goes here.
+      const clerk = clerkBackend()
+      const found = await clerk.users.getUserList({ emailAddress: [email] })
+      for (const user of found.data) await clerk.users.deleteUser(user.id)
+    }
+  })
+
+  test('owner who signs in from Save is not shown an error', async ({ lists, newVisitor }) => {
+    const list = await lists.create('Owner trip', [{ title: 'Kite' }])
+    const visitor = await newVisitor()
+    await setupClerkTestingToken({ page: visitor })
+    await visitor.goto(`/w/${list.shareId}`)
+    await visitor.getByRole('button', { name: 'Save list' }).click()
+    await signInWithCode(visitor, OWNER.email)
+
+    await expect(visitor).toHaveURL(new RegExp(`/w/${list.shareId}$`))
+    await expect(visitor.getByRole('heading', { name: new RegExp(list.title) })).toBeVisible()
+    await expect(visitor.getByRole('button', { name: 'Save list' })).toHaveCount(0)
+    await expect(visitor.getByRole('status').filter({ hasText: /own/ })).toHaveCount(0)
+  })
+
+  test('reloading with save=1 on a saved list stays saved', async ({ lists, gifterPage, gifterDb }) => {
+    const list = await lists.create('Reload', [{ title: 'Kite' }])
+    await gifterDb.rpc('save_list', { p_share_id: list.shareId })
+    await gifterPage.goto(`/w/${list.shareId}?save=1`)
+    await expect(gifterPage).toHaveURL(new RegExp(`/w/${list.shareId}$`))
+    await expect(gifterPage.getByRole('button', { name: 'Save list' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(gifterPage.getByRole('status')).toHaveText('Saved to your lists')
+  })
+
+  test('save=1 on a deleted list shows the broken-link page', async ({ gifterPage }) => {
+    await gifterPage.goto('/w/e2e-missing?save=1')
+    await expect(gifterPage.getByRole('heading', { name: "This link isn't working" })).toBeVisible()
+    await expect(gifterPage.getByRole('status')).toHaveCount(0)
   })
 })

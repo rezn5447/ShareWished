@@ -1,7 +1,7 @@
 'use client'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircleIcon, BookmarkIcon, CheckIcon, EyeOffIcon, GiftIcon } from 'lucide-react'
@@ -27,6 +27,10 @@ export function SharedListView() {
   // null until we know; only fetched for signed-in visitors who don't own the list.
   const [saved, setSaved] = useState<boolean | null>(null)
   const [savePending, setSavePending] = useState(false)
+  // `?save=1` means "finish the save I started before signing in".
+  const searchParams = useSearchParams()
+  const resumingSave = searchParams.get('save') === '1'
+  const resumeHandled = useRef(false)
 
   const refresh = useCallback(() => {
     api.fetchSharedList(shareId).then(setList)
@@ -36,9 +40,15 @@ export function SharedListView() {
     refresh()
   }, [refresh])
 
+  const showToast = useCallback((message: string, ok: boolean) => {
+    setToast({ message, ok })
+    window.setTimeout(() => setToast(null), 3200)
+  }, [])
+
   const ownsList = Boolean(list && userId && list.ownerId === userId)
   useEffect(() => {
-    if (!list || !userId || ownsList) return
+    // While resuming a save, the save itself decides the state.
+    if (!list || !userId || ownsList || resumingSave) return
     let cancelled = false
     api
       .isListSaved(list.shareId)
@@ -51,7 +61,29 @@ export function SharedListView() {
     return () => {
       cancelled = true
     }
-  }, [api, list, userId, ownsList])
+  }, [api, list, userId, ownsList, resumingSave])
+
+  useEffect(() => {
+    if (!resumingSave || !authLoaded || list === undefined || resumeHandled.current) return
+    // Once only: Strict Mode and re-renders must not save twice.
+    resumeHandled.current = true
+    const clearParam = () => router.replace(`/w/${shareId}`)
+    if (!list || !userId || ownsList) {
+      clearParam()
+      return
+    }
+    api
+      .saveList(list.shareId)
+      .then(() => {
+        setSaved(true)
+        showToast('Saved to your lists', true)
+      })
+      .catch((error: Error) => {
+        setSaved(false)
+        showToast(error.message, false)
+      })
+      .finally(clearParam)
+  }, [resumingSave, authLoaded, list, userId, ownsList, api, router, shareId, showToast])
 
   const items = useMemo(() => {
     if (!list) return []
@@ -91,10 +123,6 @@ export function SharedListView() {
   const days = daysUntil(list.eventDate)
   const claimedCount = list.items.filter((item) => item.purchase).length
   const firstName = list.ownerName.split(' ')[0]
-  const showToast = (message: string, ok: boolean) => {
-    setToast({ message, ok })
-    window.setTimeout(() => setToast(null), 3200)
-  }
   const confirmClaim = async (name: string) => {
     if (!claiming) return
     setGifterName(name)
@@ -110,7 +138,9 @@ export function SharedListView() {
   }
   const toggleSave = async () => {
     if (!userId) {
-      router.push('/sign-in')
+      // Come back to this list and finish the save once signed in (or signed up).
+      const returnTo = `/w/${shareId}?save=1`
+      router.push(`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`)
       return
     }
     setSavePending(true)
