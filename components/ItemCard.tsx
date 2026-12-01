@@ -123,13 +123,16 @@ export function ItemCard({ item, mode, onEdit, onRemove, onClaim, onUndo, claime
                 View at {item.retailer}
                 <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-              <button
-                type="button"
-                onClick={() => onClaim?.(item)}
-                className="flex-1 rounded-full bg-ink px-3 py-2.5 text-xs font-semibold text-cream transition active:scale-[0.98]"
-              >
-                I bought this
-              </button>
+              {/* Hidden until the visitor asks to see claims: they can't know it's free yet. */}
+              {onClaim && (
+                <button
+                  type="button"
+                  onClick={() => onClaim(item)}
+                  className="flex-1 rounded-full bg-ink px-3 py-2.5 text-xs font-semibold text-cream transition active:scale-[0.98]"
+                >
+                  I bought this
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -260,11 +260,15 @@ export function useWishlistApi() {
   )
 
   const fetchSharedList = useCallback(
-    async (shareId: string): Promise<Wishlist | null> => {
+    async (shareId: string, showClaims: boolean): Promise<Wishlist | null> => {
       // Goes through a security-definer function: purchases are stripped
       // server-side when the caller owns the list, which is where surprise
-      // mode is actually enforced (see supabase/migrations).
-      const { data, error } = await supabase.rpc('get_shared_list', { p_share_id: shareId })
+      // mode is actually enforced (see supabase/migrations). Claims are only
+      // sent when asked for, so a signed-out owner doesn't get them by default.
+      const { data, error } = await supabase.rpc('get_shared_list', {
+        p_share_id: shareId,
+        p_show_claims: showClaims,
+      })
       if (error) throw error
       if (!data) return null
       const payload = data as unknown as SharedListPayload

@@ -2,10 +2,6 @@
 
 Features we plan to add. Each gets a spec in `docs/superpowers/specs/` before it's built.
 
-## Owner preview on signed-out share links
-
-An owner who opens their own share link while signed out (for example from iMessage, which opens a browser without their session) sees every claim and who made it. The privacy page already admits this. Fix: detect the owner without a session, or at least stop claim data reaching them. Carried over from the follows and feed spec, which was dropped in favour of saved lists.
-
 ## Avatars
 
 A reusable `Avatar` component used wherever a person appears (profile, list headers, share pages, saved lists).

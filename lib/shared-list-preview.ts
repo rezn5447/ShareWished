@@ -39,7 +39,7 @@ export const fetchSharedListPreview = cache(
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       { auth: { persistSession: false } },
     )
-    const { data, error } = await supabase.rpc('get_shared_list', { p_share_id: shareId })
+    const { data, error } = await supabase.rpc('get_shared_list', { p_share_id: shareId, p_show_claims: false })
     if (error || !data) return null
     const { list, items } = data as unknown as PreviewPayload
     return {

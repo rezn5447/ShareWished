@@ -1,4 +1,4 @@
-import { test, expect, itemCard } from './support/fixtures'
+import { test, expect, itemCard, showClaims } from './support/fixtures'
 import { OWNER } from './support/users'
 
 // Owners fixing what they already made, without deleting and starting over.
@@ -203,6 +203,7 @@ test.describe('editing', () => {
     const list = await lists.create('Claimed edit', [{ title: 'Wool Scarf', price: 4 }])
     const friend = await newVisitor()
     await friend.goto(`/w/${list.shareId}`)
+    await showClaims(friend)
     await itemCard(friend, 'Wool Scarf').getByRole('button', { name: 'I bought this' }).click()
     await friend.getByLabel('Who should we show this as?').fill('Edie Editor')
     await friend.getByRole('button', { name: 'Yes, I bought it' }).click()

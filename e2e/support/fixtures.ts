@@ -90,3 +90,12 @@ export { expect }
 export function itemCard(page: Page, title: string) {
   return page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
 }
+
+/**
+ * Signed-out visitors see a list without claims until they ask, so an owner
+ * who opens their own link signed out doesn't spoil the surprise.
+ */
+export async function showClaims(page: Page) {
+  await page.getByRole('button', { name: "Show what's taken" }).click()
+  await expect(page.getByRole('button', { name: /^Still available/ })).toBeVisible()
+}

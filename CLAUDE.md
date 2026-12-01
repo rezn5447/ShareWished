@@ -26,7 +26,8 @@ Test sign-in: `maya+clerk_test@example.com` (also jordan, priya, theo, ben), cod
 An owner must never be able to learn which of their items are claimed or by whom.
 
 - `purchases` has RLS on and **no policies, no grants** to `anon`/`authenticated`. That's deliberate — don't "fix" the advisor warning by adding a policy.
-- All gifter access goes through three `security definer` functions (callable by `anon` on purpose): `get_shared_list` (strips purchase data when the caller is the owner), `claim_item` (one claim per item, returns a claim token), `unclaim_item` (requires that token). The gifter's browser keeps the token in `localStorage`.
+- All gifter access goes through three `security definer` functions (callable by `anon` on purpose): `get_shared_list(p_share_id, p_show_claims)` (returns purchase data only when asked for, and never to the owner), `claim_item` (one claim per item, returns a claim token), `unclaim_item` (requires that token). The gifter's browser keeps the token in `localStorage`.
+- Signed-out visitors can't be told apart from a signed-out owner, so the share page only asks for claims after the visitor taps "Show what's taken" (or is signed in, or holds a claim token for that list). A browser that has seen the owner signed in remembers their share ids and shows "This looks like your list" instead. This guards against accidental spoilers; it isn't a security boundary.
 - `anon` cannot select from any table directly; lists are reachable only by `share_id`.
 - Saved lists follow the same pattern: `saved_lists` has RLS on and no grants, and is reached only through `save_list`, `unsave_list`, `get_saved_lists` and `is_list_saved` (`authenticated` only). They never read `purchases`, and nothing tells an owner who saved their list.
 - Any change touching these functions, grants, or policies needs a check that the owner path still gets `purchase: null`: run `npx playwright test surprise-mode`.

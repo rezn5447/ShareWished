@@ -244,7 +244,7 @@ export type Database = {
         Returns: Json
       }
       get_shared_list: {
-        Args: { p_share_id: string }
+        Args: { p_share_id: string } | { p_share_id: string; p_show_claims: boolean }
         Returns: Json
       }
       is_list_saved: {

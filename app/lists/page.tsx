@@ -9,6 +9,7 @@ import { BottomNav } from '@/components/BottomNav'
 import { ListCard } from '@/components/ListCard'
 import { SavedListCard } from '@/components/SavedListCard'
 import { useWishlistApi } from '@/lib/wishlist-api'
+import { useWishlists } from '@/contexts/WishlistContext'
 import { SavedList, Wishlist } from '@/types/wishlist'
 
 const sectionHeading = 'pt-2 text-xs font-semibold uppercase tracking-widest text-muted'
@@ -16,6 +17,7 @@ const sectionHeading = 'pt-2 text-xs font-semibold uppercase tracking-widest tex
 export default function Lists() {
   const { user } = useUser()
   const api = useWishlistApi()
+  const { rememberOwnedLists } = useWishlists()
   const [myLists, setMyLists] = useState<Wishlist[]>([])
   const [savedLists, setSavedLists] = useState<SavedList[]>([])
   // Id of the user whose lists have finished loading; loading until it matches.
@@ -37,6 +39,8 @@ export default function Lists() {
       .then(([mine, saved]) => {
         if (cancelled) return
         setMyLists(mine)
+        // So a signed-out visit to one of these links from this browser is recognised.
+        rememberOwnedLists(mine.map((list) => list.shareId))
         setSavedLists(saved)
       })
       .finally(() => {
@@ -45,7 +49,7 @@ export default function Lists() {
     return () => {
       cancelled = true
     }
-  }, [user, api])
+  }, [user, api, rememberOwnedLists])
 
   const hasOwn = myLists.length > 0
   const hasSaved = savedLists.length > 0

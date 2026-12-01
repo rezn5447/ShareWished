@@ -15,7 +15,7 @@ const sections = [
     body: [
       "When a friend marks a gift as bought, we save it with the name they type. Other friends see it, so nobody doubles up.",
       "You never do. Your list, and your own share link while you're signed in, always look unclaimed. This is enforced in our database, not just hidden on screen.",
-      "One catch: if you open your own link while signed out, in a private window for example, you'll see it the way friends do. Claims included.",
+      "Signed out, we can't tell you apart from a friend, so a share link hides what's been bought until the visitor taps \"Show what's taken\". If you open your own link signed out, don't tap it. On a browser where you've used Gimme signed in, we recognise your lists and tell you so.",
     ],
   },
   {
@@ -32,6 +32,7 @@ const sections = [
       'Your account (name and email) is handled by Clerk, our sign-in provider. Your lists and items are stored with Supabase.',
       "We don't sell your information, show ads, or share it with anyone beyond those services and the friends you send a link to.",
       'A friend\'s browser remembers the name they used and a private undo code for each gift they claimed. That stays on their device.',
+      "Your browser also remembers which lists are yours, and which lists you asked to see claims on. That stays on your device too.",
       "If you save someone's list, only you can see that you saved it. The list's owner isn't told, and can't see who saved it or how many people did.",
       'When you paste a shop link, our server opens that page to read the product name, price and picture. Only the link is sent.',
       "We keep a record of each link you look up: the link, the shop, what we could read from it, and what you saved. Other people using Gimme can't see yours. We use it to measure how well item details fill in, so we can improve it.",

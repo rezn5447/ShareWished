@@ -16,6 +16,16 @@ interface WishlistContextValue {
   claimTokens: Record<string, string>
   rememberClaim: (itemId: string, token: string) => void
   forgetClaim: (itemId: string) => void
+  /**
+   * Share ids of lists this browser has seen its signed-in owner open. A later
+   * signed-out visit to one of them is probably the owner, so claims stay
+   * hidden behind a "This looks like your list" note.
+   */
+  ownedShareIds: readonly string[]
+  rememberOwnedLists: (shareIds: readonly string[]) => void
+  /** Share ids where this visitor asked to see what's been claimed. */
+  revealedShareIds: readonly string[]
+  rememberRevealed: (shareId: string) => void
 }
 
 const WishlistContext = createContext<WishlistContextValue | null>(null)
@@ -23,7 +33,10 @@ const WishlistContext = createContext<WishlistContextValue | null>(null)
 // claim tokens, and they'd lose the ability to undo a claim.
 const STORAGE_KEY = 'wishlisted:gifter-name'
 const CLAIMS_KEY = 'wishlisted:claims'
+const OWNED_KEY = 'wishlisted:owned-lists'
+const REVEALED_KEY = 'wishlisted:revealed-lists'
 const NO_CLAIMS: Record<string, string> = {}
+const NO_IDS: readonly string[] = []
 
 // Minimal localStorage-backed store for useSyncExternalStore. Falls back to
 // memory when storage is unavailable (private mode), so values still last
@@ -59,25 +72,36 @@ function write(key: string, value: string) {
   listeners.forEach((listener) => listener())
 }
 
-// useSyncExternalStore needs a stable snapshot, so cache the parsed claims
-// against the raw string they came from.
-let claimsCache: { raw: string | null; value: Record<string, string> } = {
-  raw: null,
-  value: NO_CLAIMS,
+// useSyncExternalStore needs a stable snapshot, so cache each parsed value
+// against the raw string it came from.
+const jsonCache = new Map<string, { raw: string | null; value: unknown }>()
+
+function readJson<T>(key: string, fallback: T, isValid: (value: unknown) => boolean): T {
+  const raw = read(key)
+  const cached = jsonCache.get(key)
+  if (cached && cached.raw === raw) return cached.value as T
+  let value: T = fallback
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : fallback
+    if (isValid(parsed)) value = parsed as T
+  } catch {
+    /* corrupted entry: use the fallback */
+  }
+  jsonCache.set(key, { raw, value })
+  return value
 }
 
-function readClaims(): Record<string, string> {
-  const raw = read(CLAIMS_KEY)
-  if (raw !== claimsCache.raw) {
-    let value = NO_CLAIMS
-    try {
-      value = raw ? JSON.parse(raw) : NO_CLAIMS
-    } catch {
-      /* corrupted entry — treat as no claims */
-    }
-    claimsCache = { raw, value }
-  }
-  return claimsCache.value
+const isRecord = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isStringList = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === 'string')
+
+const readClaims = () => readJson(CLAIMS_KEY, NO_CLAIMS, isRecord)
+const readOwned = () => readJson(OWNED_KEY, NO_IDS, isStringList)
+const readRevealed = () => readJson(REVEALED_KEY, NO_IDS, isStringList)
+
+/** Adds ids to a stored list, skipping the write when nothing is new. */
+function addIds(key: string, current: readonly string[], ids: readonly string[]) {
+  const fresh = ids.filter((id) => !current.includes(id))
+  if (fresh.length > 0) write(key, JSON.stringify([...current, ...fresh]))
 }
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
@@ -87,6 +111,8 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     () => '',
   )
   const claimTokens = useSyncExternalStore(subscribe, readClaims, () => NO_CLAIMS)
+  const ownedShareIds = useSyncExternalStore(subscribe, readOwned, () => NO_IDS)
+  const revealedShareIds = useSyncExternalStore(subscribe, readRevealed, () => NO_IDS)
 
   const setGifterName = useCallback((name: string) => write(STORAGE_KEY, name), [])
 
@@ -100,9 +126,28 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     write(CLAIMS_KEY, JSON.stringify(next))
   }, [])
 
+  const rememberOwnedLists = useCallback(
+    (shareIds: readonly string[]) => addIds(OWNED_KEY, readOwned(), shareIds),
+    [],
+  )
+  const rememberRevealed = useCallback(
+    (shareId: string) => addIds(REVEALED_KEY, readRevealed(), [shareId]),
+    [],
+  )
+
   return (
     <WishlistContext.Provider
-      value={{ gifterName, setGifterName, claimTokens, rememberClaim, forgetClaim }}
+      value={{
+        gifterName,
+        setGifterName,
+        claimTokens,
+        rememberClaim,
+        forgetClaim,
+        ownedShareIds,
+        rememberOwnedLists,
+        revealedShareIds,
+        rememberRevealed,
+      }}
     >
       {children}
     </WishlistContext.Provider>
