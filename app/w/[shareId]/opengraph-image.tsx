@@ -8,6 +8,7 @@ export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 const INK = '#1B1714'
+const ACCENT = '#E0553B'
 const CREAM = '#FBF6EF'
 
 export default async function Image({ params }: { params: Promise<{ shareId: string }> }) {
@@ -30,8 +31,25 @@ export default async function Image({ params }: { params: Promise<{ shareId: str
           color: INK,
         }}
       >
-        <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: 6, opacity: 0.5 }}>
-          GIMME
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          {/* Same gift mark as app/icon.svg and components/BrandMark.tsx. */}
+          <svg width="44" height="44" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="8" fill={ACCENT} />
+            <g
+              transform="translate(5 5) scale(0.9167)"
+              fill="none"
+              stroke={CREAM}
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 7v14" />
+              <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+              <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" />
+              <rect x="3" y="7" width="18" height="4" rx="1" />
+            </g>
+          </svg>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: 6, opacity: 0.5 }}>GIMME</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 96 }}>{cover.emoji}</div>

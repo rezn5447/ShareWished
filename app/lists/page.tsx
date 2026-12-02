@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { PlusIcon, SparklesIcon } from 'lucide-react'
 import { useUser } from '@clerk/nextjs'
+import { BrandMark } from '@/components/BrandMark'
 import { MobileScreen } from '@/components/MobileScreen'
 import { BottomNav } from '@/components/BottomNav'
 import { ListCard } from '@/components/ListCard'
@@ -62,7 +63,7 @@ export default function Lists() {
   return (
     <MobileScreen>
       <header className="px-5 pb-4 pt-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-accent">Gimme</p>
+        <BrandMark className="text-xs text-accent" />
         <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Hi, {firstName}</h1>
         {!loading && <p className="mt-1 text-sm text-muted">{intro}</p>}
       </header>

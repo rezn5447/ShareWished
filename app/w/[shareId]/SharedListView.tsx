@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircleIcon, BookmarkIcon, CheckIcon, EyeOffIcon, GiftIcon } from 'lucide-react'
+import { BrandMark } from '@/components/BrandMark'
 import { MobileScreen } from '@/components/MobileScreen'
 import { ItemCard } from '@/components/ItemCard'
 import { ClaimSheet } from '@/components/ClaimSheet'
@@ -119,9 +120,7 @@ export function SharedListView() {
 
   const items = useMemo(() => {
     if (!list) return []
-    const sorted = [...list.items].sort(
-      (a, b) => Number(Boolean(a.purchase)) - Number(Boolean(b.purchase)),
-    )
+    const sorted = [...list.items].sort((a, b) => Number(Boolean(a.purchase)) - Number(Boolean(b.purchase)))
     return filter === 'available' && !claimsHidden ? sorted.filter((item) => !item.purchase) : sorted
   }, [list, filter, claimsHidden])
   const claiming = list?.items.find((item) => item.id === claimingId) ?? null
@@ -141,9 +140,7 @@ export function SharedListView() {
       <MobileScreen padBottom={false}>
         <div className="px-6 py-24 text-center">
           <h1 className="font-display text-xl font-semibold text-ink">This link isn&apos;t working</h1>
-          <p className="mt-2 text-sm text-muted">
-            The list may have been deleted, or the link was mistyped.
-          </p>
+          <p className="mt-2 text-sm text-muted">The list may have been deleted, or the link was mistyped.</p>
           <Link href="/" className="mt-4 inline-block text-sm font-semibold text-accent underline">
             Go to Gimme
           </Link>
@@ -209,9 +206,7 @@ export function SharedListView() {
       <div className="pb-16">
         <header className={`${cover.bg} px-5 pb-6 pt-10`}>
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-ink/50">
-              Gimme
-            </p>
+            <BrandMark />
             {showSave && (
               <button
                 type="button"
@@ -228,7 +223,7 @@ export function SharedListView() {
                   fill={saved ? 'currentColor' : 'none'}
                   aria-hidden="true"
                 />
-                {saved ? 'Saved' : 'Save'}
+                {saved ? 'Saved' : 'Save to Friends Lists (on Home)'}
               </button>
             )}
           </div>
