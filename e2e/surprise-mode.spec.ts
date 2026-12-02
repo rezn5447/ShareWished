@@ -209,7 +209,7 @@ test.describe('claims on request', () => {
 
     await visitor.reload()
     await expect(visitor.getByRole('button', { name: 'Still available (1)' })).toBeVisible()
-    await expect(visitor.getByRole('button', { name: "Show what's taken" })).toHaveCount(0)
+    await expect(visitor.getByRole('button', { name: "Show what's taken", exact: true })).toHaveCount(0)
   })
 
   test('a friend who claimed here sees claims without asking again', async ({ lists, newVisitor }) => {
@@ -254,7 +254,7 @@ test.describe('claims on request', () => {
     const notice = ownerPage.getByRole('region', { name: "What's been bought" })
     await expect(notice).toContainText('This looks like your list.')
     await expect(notice.getByRole('link', { name: 'Sign in' })).toBeVisible()
-    await expect(ownerPage.getByRole('button', { name: "Show what's taken" })).toHaveCount(0)
+    await expect(ownerPage.getByRole('button', { name: "Show what's taken", exact: true })).toHaveCount(0)
     await ownerPage.waitForLoadState('networkidle')
     expect(bodies.length).toBeGreaterThan(0)
     for (const body of bodies) expect(body).not.toContain('Spoiler Friend')

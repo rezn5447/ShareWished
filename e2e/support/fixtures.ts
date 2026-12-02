@@ -96,6 +96,6 @@ export function itemCard(page: Page, title: string) {
  * who opens their own link signed out doesn't spoil the surprise.
  */
 export async function showClaims(page: Page) {
-  await page.getByRole('button', { name: "Show what's taken" }).click()
+  await page.getByRole('button', { name: "Show what's taken", exact: true }).click()
   await expect(page.getByRole('button', { name: /^Still available/ })).toBeVisible()
 }
