@@ -5,6 +5,7 @@ const isProtectedRoute = createRouteMatcher([
   '/create(.*)',
   '/list(.*)',
   '/profile(.*)',
+  '/feed(.*)',
   // Fetches arbitrary URLs server-side, so keep it to signed-in owners.
   '/api/link-preview(.*)',
 ])

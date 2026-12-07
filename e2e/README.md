@@ -48,6 +48,7 @@ E2E_BASE_URL=https://… npm run test:e2e   # run against an already running dep
 | `profile.spec.ts` | Profile rows link somewhere, `/privacy` is public |
 | `surprise-mode.spec.ts` | Claim, undo, race for the same gift, "everything's covered", owner never sees claims (UI, page HTML and database) |
 | `saved-lists.spec.ts` | Save and unsave (database and UI), sign-in round trip from Save, "Shopping for" on the Lists tab, no claim data in saved lists |
+| `activity-feed.spec.ts` | Feed functions refuse anon, only lists shown in the feed appear (no claim data), hidden and deleted lists leave it, new accounts announced once and old ones never, create-to-feed-to-share-page, the Edit list switch |
 | `link-preview.spec.ts` | The preview API won't read localhost, private or metadata addresses |
 
 If you change `get_shared_list`, `claim_item`, `unclaim_item`, grants or

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { setupClerkTestingToken } from '@clerk/testing/playwright'
 import { test, expect } from './support/fixtures'
-import { anonDb, type Db } from './support/db'
+import { anonDb, deleteThrowawayUser, type Db } from './support/db'
 import { clerkBackend, GIFTER, OWNER } from './support/users'
 import { signInWithCode, submitSignUpWithCode } from './support/clerk-form'
 
@@ -228,9 +228,8 @@ test.describe('saved lists: sign-in round trip', () => {
       await expect(visitor.getByRole('button', { name: 'Save list' })).toHaveAttribute('aria-pressed', 'true')
     } finally {
       // The saved row goes with the list; the throwaway account goes here.
-      const clerk = clerkBackend()
-      const found = await clerk.users.getUserList({ emailAddress: [email] })
-      for (const user of found.data) await clerk.users.deleteUser(user.id)
+      const found = await clerkBackend().users.getUserList({ emailAddress: [email] })
+      for (const user of found.data) await deleteThrowawayUser(user.id)
     }
   })
 

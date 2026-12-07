@@ -102,3 +102,19 @@ export async function deleteLists(db: Db, ids: string[]) {
   const { error } = await db.from('wishlists').delete().in('id', ids)
   if (error) throw error
 }
+
+/**
+ * Deletes a throwaway Clerk account and its feed profile first. Signing in
+ * creates the profile, and a fresh account's profile shows "joined Gimme" in
+ * the real feed, which every environment shares.
+ */
+export async function deleteThrowawayUser(userId: string) {
+  const { db, close } = await userDb(userId)
+  try {
+    const { error } = await db.rpc('delete_my_profile')
+    if (error) throw error
+  } finally {
+    await close()
+  }
+  await clerkBackend().users.deleteUser(userId)
+}
