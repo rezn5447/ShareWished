@@ -31,8 +31,11 @@ test.describe('surprise mode', () => {
     // Claimed items drop out of "Still available" and show as yours under "All".
     await expect(friend.getByRole('button', { name: 'Still available (1)' })).toBeVisible()
     await expect(itemCard(friend, 'Ceramic Teapot')).toHaveCount(0)
-    await friend.getByRole('button', { name: 'All (2)' }).click()
+    // The list itself explains the gap between the tab counts.
+    await friend.getByRole('button', { name: /1 gift already covered/ }).click()
+    await expect(friend.getByRole('button', { name: 'All (2)' })).toHaveAttribute('aria-pressed', 'true')
     await expect(itemCard(friend, 'Ceramic Teapot')).toContainText("You're covering this")
+    await expect(friend.getByRole('button', { name: /already covered/ })).toHaveCount(0)
 
     // Friend 2, in another browser, sees who's covering it and can't undo it.
     const other = await newVisitor()
@@ -48,7 +51,7 @@ test.describe('surprise mode', () => {
     await ownerPage.goto(`/w/${list.shareId}`)
     await expect(ownerPage.getByRole('button', { name: 'Still available (2)' })).toBeVisible()
     await expect(itemCard(ownerPage, 'Ceramic Teapot').getByRole('button', { name: 'I bought this' })).toBeVisible()
-    await expect(ownerPage.getByText(/Covered by|covering this/)).toHaveCount(0)
+    await expect(ownerPage.getByText(/Covered by|covering this|already covered/)).toHaveCount(0)
     await expect(ownerPage.getByText('Gus Gifter')).toHaveCount(0)
 
     // ...and on their own list page.
@@ -209,7 +212,7 @@ test.describe('claims on request', () => {
 
     await visitor.reload()
     await expect(visitor.getByRole('button', { name: 'Still available (1)' })).toBeVisible()
-    await expect(visitor.getByRole('button', { name: "Show what's taken" })).toHaveCount(0)
+    await expect(visitor.getByRole('button', { name: "Show what's taken", exact: true })).toHaveCount(0)
   })
 
   test('a friend who claimed here sees claims without asking again', async ({ lists, newVisitor }) => {
@@ -254,7 +257,8 @@ test.describe('claims on request', () => {
     const notice = ownerPage.getByRole('region', { name: "What's been bought" })
     await expect(notice).toContainText('This looks like your list.')
     await expect(notice.getByRole('link', { name: 'Sign in' })).toBeVisible()
-    await expect(ownerPage.getByRole('button', { name: "Show what's taken" })).toHaveCount(0)
+    // Exact: the "I'm not …, show what's taken" escape hatch below would match a substring.
+    await expect(ownerPage.getByRole('button', { name: "Show what's taken", exact: true })).toHaveCount(0)
     await ownerPage.waitForLoadState('networkidle')
     expect(bodies.length).toBeGreaterThan(0)
     for (const body of bodies) expect(body).not.toContain('Spoiler Friend')

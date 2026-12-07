@@ -343,6 +343,19 @@ export function SharedListView() {
               ))}
             </AnimatePresence>
           )}
+          {/* Without this the gap between the tab counts reads as a bug: claimed items are filtered out here. */}
+          {filter === 'available' && !claimsHidden && claimedCount > 0 && items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilter('all')}
+              className="flex w-full items-center justify-center gap-1.5 rounded-full border border-sage/30 bg-sage-soft/40 px-4 py-2.5 text-xs font-semibold text-sage transition active:scale-[0.98]"
+            >
+              <CheckIcon className="h-4 w-4" aria-hidden="true" />
+              {claimedCount === 1 ? '1 gift already covered' : `${claimedCount} gifts already covered`}
+              <span aria-hidden="true">·</span>
+              <span className="underline underline-offset-2">Show all</span>
+            </button>
+          )}
           <p className="pt-4 text-center text-xs text-muted">
             Want your own list?{' '}
             <Link href="/" className="font-semibold text-ink underline underline-offset-4">
