@@ -80,6 +80,34 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          announce_join: boolean
+          created_at: string
+          display_name: string | null
+          image_url: string | null
+          joined_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announce_join?: boolean
+          created_at?: string
+          display_name?: string | null
+          image_url?: string | null
+          joined_at: string
+          user_id?: string
+        }
+        Update: {
+          announce_join?: boolean
+          created_at?: string
+          display_name?: string | null
+          image_url?: string | null
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       purchases: {
         Row: {
           claim_token: string
@@ -202,6 +230,7 @@ export type Database = {
           owner_id: string
           owner_name: string
           share_id: string
+          show_in_feed: boolean
           title: string
         }
         ComputedFields: never
@@ -215,6 +244,7 @@ export type Database = {
           owner_id: string
           owner_name: string
           share_id: string
+          show_in_feed?: boolean
           title: string
         }
         Update: {
@@ -227,6 +257,7 @@ export type Database = {
           owner_id?: string
           owner_name?: string
           share_id?: string
+          show_in_feed?: boolean
           title?: string
         }
         Relationships: []
@@ -240,6 +271,8 @@ export type Database = {
         Args: { p_gifter_name: string; p_item_id: string }
         Returns: string
       }
+      delete_my_profile: { Args: Record<PropertyKey, never>; Returns: boolean }
+      get_feed: { Args: { p_before?: string }; Returns: Json }
       get_saved_lists: { Args: Record<PropertyKey, never>; Returns: Json }
       get_shared_list: {
         Args: { p_share_id: string; p_show_claims: boolean }
@@ -247,6 +280,14 @@ export type Database = {
       }
       is_list_saved: { Args: { p_share_id: string }; Returns: boolean }
       save_list: { Args: { p_share_id: string }; Returns: boolean }
+      touch_profile: {
+        Args: {
+          p_display_name: string
+          p_image_url: string
+          p_joined_at: string
+        }
+        Returns: undefined
+      }
       unclaim_item: {
         Args: { p_claim_token: string; p_item_id: string }
         Returns: boolean

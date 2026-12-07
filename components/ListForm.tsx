@@ -39,6 +39,8 @@ export function ListForm({
   const [cover, setCover] = useState<CoverKey>(initial?.cover ?? 'birthday')
   const [eventDate, setEventDate] = useState(initial?.eventDate ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
+  // New lists start in the feed; the switch sits right here so it's never a surprise.
+  const [showInFeed, setShowInFeed] = useState(initial?.showInFeed ?? true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   // Spelled out in full so Tailwind can find the class names.
@@ -59,6 +61,7 @@ export function ListForm({
         eventDate: eventDate || undefined,
         note: note.trim() || undefined,
         cover,
+        showInFeed,
       }, askOwnerName ? ownerName.trim() : undefined)
     } catch {
       setError(errorMessage)
@@ -144,6 +147,39 @@ export function ListForm({
           className={`${fieldClass} resize-none`}
         />
       </div>
+      <label
+        htmlFor="list-show-in-feed"
+        className={`flex cursor-pointer items-start gap-3 rounded-2xl border border-line ${fill} px-4 py-3.5`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold text-ink">Show in the activity feed</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+            {showInFeed
+              ? 'Anyone signed in to Gimme can see this list in the feed and open it.'
+              : 'Only people you send the link to can open it.'}
+          </span>
+        </span>
+        <input
+          id="list-show-in-feed"
+          type="checkbox"
+          role="switch"
+          checked={showInFeed}
+          onChange={(event) => setShowInFeed(event.target.checked)}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          className={`relative mt-0.5 h-6 w-10 shrink-0 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-ink ${
+            showInFeed ? 'bg-accent' : 'bg-line'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+              showInFeed ? 'left-[18px]' : 'left-0.5'
+            }`}
+          />
+        </span>
+      </label>
       {error && (
         <p role="alert" className="text-xs font-medium text-accent">
           {error}

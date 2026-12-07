@@ -22,7 +22,8 @@ const sections = [
     heading: 'Who can open your lists',
     body: [
       'Anyone with the share link. Friends don\'t need an account to view it or mark a gift as bought.',
-      "Links end in a random code, and lists aren't listed or searchable anywhere, so nobody stumbles onto one. Share the link only with people you'd show the list to.",
+      "Links end in a random code, so nobody guesses one. Share the link only with people you'd show the list to.",
+      "If you turn on \"Show in the activity feed\" for a list, anyone signed in to Gimme can see it in the feed and open it. It's on by default for new lists, and you can turn it off any time in Edit list. Lists made before the feed existed stay link-only unless you turn it on.",
       'Visitors see your name, the list, its date and note, and every item with its link, price and note.',
     ],
   },
@@ -33,6 +34,7 @@ const sections = [
       "We don't sell your information, show ads, or share it with anyone beyond those services and the friends you send a link to.",
       'A friend\'s browser remembers the name they used and a private undo code for each gift they claimed. That stays on their device.',
       "Your browser also remembers which lists are yours, and which lists you asked to see claims on. That stays on your device too.",
+      "When you sign up, people signed in to Gimme see your name and photo in the activity feed's \"joined\" entries for 30 days. The feed never shows what's been bought.",
       "If you save someone's list, only you can see that you saved it. The list's owner isn't told, and can't see who saved it or how many people did.",
       'When you paste a shop link, our server opens that page to read the product name, price and picture. Only the link is sent.',
       "We keep a record of each link you look up: the link, the shop, what we could read from it, and what you saved. Other people using Gimme can't see yours. We use it to measure how well item details fill in, so we can improve it.",

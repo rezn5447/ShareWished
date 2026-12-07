@@ -34,6 +34,8 @@ export interface Wishlist {
   cover: CoverKey
   shareId: string
   createdAt: string
+  /** Listed in the activity feed for everyone signed in. Off means link-only. */
+  showInFeed: boolean
   items: WishlistItem[]
 }
 /**
@@ -50,6 +52,31 @@ export interface SavedList {
   itemCount: number
   savedAt: string
 }
+/**
+ * One entry in the activity feed (beta). Card fields only: never claim data,
+ * and no user ids.
+ */
+export type FeedEntry =
+  | {
+      kind: 'joined'
+      at: string
+      isMe: boolean
+      /** Missing for email sign-ups with no name yet. */
+      actorName?: string
+      actorImage?: string
+    }
+  | {
+      kind: 'list_created'
+      at: string
+      isMe: boolean
+      actorName: string
+      actorImage?: string
+      shareId: string
+      title: string
+      cover: CoverKey
+      occasion: string
+      itemCount: number
+    }
 export type CoverKey = 'birthday' | 'wedding' | 'home' | 'baby' | 'holiday' | 'just-because'
 export interface User {
   id: string

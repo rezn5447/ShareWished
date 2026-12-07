@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from 'react'
 import { useAuth } from '@clerk/nextjs'
 import { useSupabaseClient } from './supabase/client'
-import { CoverKey, Priority, SavedList, Wishlist, WishlistItem } from '@/types/wishlist'
+import { CoverKey, FeedEntry, Priority, SavedList, Wishlist, WishlistItem } from '@/types/wishlist'
 import { ITEM_IMAGE_BUCKET, uploadedImagePath } from '@/utils/itemImage'
 
 interface ItemRow {
@@ -29,6 +29,7 @@ interface ListRow {
   cover: string
   share_id: string
   created_at: string
+  show_in_feed: boolean
 }
 /** Purchase as exposed by `get_shared_list` — never includes the claim token. */
 interface PurchaseRow {
@@ -91,6 +92,39 @@ function mapSavedList(row: SavedListRow): SavedList {
   }
 }
 
+/** A row from `get_feed`. Card fields only, never claim data. */
+interface FeedRow {
+  kind: 'joined' | 'list_created'
+  at: string
+  is_me: boolean
+  actor_name: string | null
+  actor_image: string | null
+  share_id: string | null
+  title: string | null
+  cover: string | null
+  occasion: string | null
+  item_count: number | null
+}
+
+function mapFeedEntry(row: FeedRow): FeedEntry {
+  const actor = {
+    at: row.at,
+    isMe: row.is_me,
+    actorImage: row.actor_image ?? undefined,
+  }
+  if (row.kind === 'joined') return { kind: 'joined', ...actor, actorName: row.actor_name ?? undefined }
+  return {
+    kind: 'list_created',
+    ...actor,
+    actorName: row.actor_name ?? 'Someone',
+    shareId: row.share_id ?? '',
+    title: row.title ?? '',
+    cover: (row.cover ?? 'just-because') as CoverKey,
+    occasion: row.occasion ?? '',
+    itemCount: row.item_count ?? 0,
+  }
+}
+
 function mapItem(row: ItemRow, purchase?: PurchaseRow | null): WishlistItem {
   return {
     id: row.id,
@@ -119,6 +153,7 @@ function mapList(row: ListRow, items: WishlistItem[]): Wishlist {
     cover: row.cover as CoverKey,
     shareId: row.share_id,
     createdAt: row.created_at,
+    showInFeed: row.show_in_feed,
     items,
   }
 }
@@ -142,6 +177,7 @@ export interface ListDetailsInput {
   eventDate?: string
   note?: string
   cover: CoverKey
+  showInFeed: boolean
 }
 export interface NewListInput extends ListDetailsInput {
   ownerId: string
@@ -292,6 +328,7 @@ export function useWishlistApi() {
           event_date: input.eventDate ?? null,
           note: input.note ?? null,
           cover: input.cover,
+          show_in_feed: input.showInFeed,
           share_id: makeShareId(input.title),
         })
         .select('*')
@@ -316,6 +353,7 @@ export function useWishlistApi() {
           event_date: input.eventDate ?? null,
           note: input.note ?? null,
           cover: input.cover,
+          show_in_feed: input.showInFeed,
         })
         .eq('id', listId)
         // RLS turns someone else's list into "0 rows", not an error.
@@ -483,6 +521,31 @@ export function useWishlistApi() {
     [supabase],
   )
 
+  // The feed goes through security-definer functions too: profiles has no
+  // grants, and get_feed only returns lists their owners chose to show there.
+  const fetchFeed = useCallback(
+    async (before?: string): Promise<FeedEntry[]> => {
+      const { data, error } = await supabase.rpc('get_feed', before ? { p_before: before } : {})
+      if (error) throw error
+      return ((data ?? []) as unknown as FeedRow[]).map(mapFeedEntry)
+    },
+    [supabase],
+  )
+
+  /** Keeps the caller's name and photo current for the feed. */
+  const touchProfile = useCallback(
+    async (profile: { displayName: string | null; imageUrl: string | null; joinedAt: Date | null }) => {
+      const { error } = await supabase.rpc('touch_profile', {
+        // The generated types say string, but the function treats null as "unknown".
+        p_display_name: profile.displayName as string,
+        p_image_url: profile.imageUrl as string,
+        p_joined_at: (profile.joinedAt?.toISOString() ?? null) as string,
+      })
+      if (error) throw error
+    },
+    [supabase],
+  )
+
   return useMemo(
     () => ({
       fetchMyLists,
@@ -500,6 +563,8 @@ export function useWishlistApi() {
       unsaveList,
       fetchSavedLists,
       isListSaved,
+      fetchFeed,
+      touchProfile,
     }),
     [
       fetchMyLists,
@@ -517,6 +582,8 @@ export function useWishlistApi() {
       unsaveList,
       fetchSavedLists,
       isListSaved,
+      fetchFeed,
+      touchProfile,
     ],
   )
 }

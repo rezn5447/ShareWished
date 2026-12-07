@@ -11,6 +11,7 @@ export const seedWishlists: Wishlist[] = [
     cover: 'birthday',
     shareId: 'maya-30',
     createdAt: '2026-07-02',
+    showInFeed: false,
     items: [
       {
         id: 'item-1',
@@ -72,6 +73,7 @@ export const seedWishlists: Wishlist[] = [
     cover: 'home',
     shareId: 'maya-apartment',
     createdAt: '2026-06-14',
+    showInFeed: false,
     note: 'Slowly filling a very empty kitchen.',
     items: [
       {
