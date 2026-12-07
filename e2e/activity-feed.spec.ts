@@ -162,7 +162,9 @@ test.describe('activity feed: app', () => {
     await expect(ownerPage).toHaveURL(/\/list\/[0-9a-f-]+$/)
     lists.track(ownerPage.url().split('/').pop()!)
 
-    await ownerPage.getByRole('link', { name: /Feed/ }).click()
+    // The list page has no bottom nav; go through a tab that does.
+    await ownerPage.goto('/lists')
+    await ownerPage.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: /Feed/ }).click()
     await expect(ownerPage).toHaveURL(/\/feed$/)
     await expect(ownerPage.getByRole('heading', { name: /Activity/ })).toContainText('Beta')
     const entry = ownerPage.getByRole('article').filter({ hasText: title })
